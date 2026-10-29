@@ -54,4 +54,30 @@ jobs:
         run: |
           VER=$(grep -oP 'versionName = "\K[^"]+' project/app/build.gradle.kts)
           mkdir -p dist
-          cp project/app/build/outputs/apk/release/*.apk
+          cp project/app/build/outputs/apk/release/*.apk "dist/BeePlayerMusic-v${VER}.apk"
+          (cd dist && sha256sum "BeePlayerMusic-v${VER}.apk" > "BeePlayerMusic-v${VER}.apk.sha256" && cat *.sha256)
+          # Paket siap unggah Payhip: APK + checksum + dokumen pembeli
+          mkdir -p payhip-out/stage
+          cp "dist/BeePlayerMusic-v${VER}.apk" "dist/BeePlayerMusic-v${VER}.apk.sha256" payhip-out/stage/
+          cp project/payhip/isi-zip/* payhip-out/stage/
+          (cd payhip-out/stage && zip -q -r "../BeePlayerMusic-v${VER}-Payhip.zip" .)
+          rm -rf payhip-out/stage
+          cp project/payhip/untuk-penjual/* payhip-out/ 2>/dev/null || true
+          mkdir -p mapping
+          cp project/app/build/outputs/mapping/release/mapping.txt mapping/ 2>/dev/null || true
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BeePlayerMusic-Rilis
+          path: dist/*
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BeePlayerMusic-Payhip
+          path: payhip-out/*
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: BeePlayerMusic-mapping-RAHASIA
+          path: mapping/*
+          if-no-files-found: ignore
